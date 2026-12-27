@@ -40,5 +40,8 @@ stop and select shows, with or without this integration. See
 - The server is not flooded: one request at a time, the playback state every
   5 seconds, slower values every 30 seconds or 5 minutes, clip names are
   cached and an unreachable server is tried once per polling interval.
+- A different server at the configured address (another UUID) is neither read
+  nor controlled: the integration raises a repair issue and waits for the
+  expected server.
 - Diagnostics leave out the IP address and the identifiers of the server and
   its components.

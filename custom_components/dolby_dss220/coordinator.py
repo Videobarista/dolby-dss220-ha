@@ -11,16 +11,19 @@ import time
 from typing import TYPE_CHECKING, TypeVar
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import device_registry as dr, issue_registry as ir
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
 from .api import DSSClient
 from .const import (
     CLIP_CACHE_SIZE,
+    CLOCK_OFFSET_LIMIT,
     CONF_ALLOW_CONTROL,
     DEFAULT_ALLOW_CONTROL,
     DOMAIN,
+    ISSUE_CLOCK_OFFSET,
+    ISSUE_WRONG_DEVICE,
     MEDIUM_INTERVAL,
     SCAN_INTERVAL,
     SLOW_INTERVAL,
@@ -34,6 +37,7 @@ from .soap import (
     PlaybackState,
     ShowInfo,
     find_server_component,
+    unique_id_from_component,
 )
 
 if TYPE_CHECKING:
@@ -112,6 +116,7 @@ class DSSCoordinator(DataUpdateCoordinator[DSSData]):
         self._alarms: tuple[DeviceAlarm, ...] = ()
         self._components: tuple[DeviceComponent, ...] = ()
         self._sw_version: str | None = None
+        self._wrong_device = False
         self._position_key: tuple[object, ...] | None = None
         self._position_updated_at: datetime | None = None
 
@@ -129,6 +134,11 @@ class DSSCoordinator(DataUpdateCoordinator[DSSData]):
     def components(self) -> tuple[DeviceComponent, ...]:
         """Return the device components reported by the server."""
         return self._components
+
+    @property
+    def wrong_device(self) -> bool:
+        """Return whether a different server answers at the configured address."""
+        return self._wrong_device
 
     @property
     def unavailable_features(self) -> list[str]:
@@ -176,17 +186,24 @@ class DSSCoordinator(DataUpdateCoordinator[DSSData]):
             self._force_full = True
             return self._offline_data()
 
-    async def _async_fetch(self) -> DSSData:
-        """Fetch all values; raises DSSConnectionError when unreachable."""
-        started = time.monotonic()
-        playback = await self._optional("playback_state", self.client.get_playback_state)
-        response_time = round((time.monotonic() - started) * 1000, 1)
-
+    def _mark_online(self) -> datetime:
+        """Note that the server answered; log it once when it was offline."""
         if not self._online:
             _LOGGER.info("Dolby DSS at %s is back online", self.client.base_url)
         self._online = True
         now = dt_util.utcnow()
         self._last_seen = now
+        return now
+
+    async def _async_fetch(self) -> DSSData:
+        """Fetch all values; raises DSSConnectionError when unreachable."""
+        if self._wrong_device:
+            return await self._async_fetch_wrong_device()
+
+        started = time.monotonic()
+        playback = await self._optional("playback_state", self.client.get_playback_state)
+        response_time = round((time.monotonic() - started) * 1000, 1)
+        now = self._mark_online()
 
         input_select = await self._optional("input_select", self.client.get_input_select)
 
@@ -220,6 +237,8 @@ class DSSCoordinator(DataUpdateCoordinator[DSSData]):
                 self._show_lookups.add(unknown_show)
             await self._async_fetch_slow()
             self._next_slow = mono + SLOW_INTERVAL.total_seconds()
+            if self._wrong_device:
+                return self._offline_data()
 
         self._force_full = False
 
@@ -263,8 +282,100 @@ class DSSCoordinator(DataUpdateCoordinator[DSSData]):
             self._position_updated_at = now
         return self._position_updated_at
 
+    async def _async_fetch_wrong_device(self) -> DSSData:
+        """Only check the identity while a different server answers.
+
+        Nothing else is read and no command is sent, so a show in another
+        auditorium is never started or stopped by mistake.
+        """
+        components = await self._optional("device_components", self.client.get_device_components)
+        self._mark_online()
+        # Without an answer the identity cannot be checked, so it stays blocked.
+        if components is None or not self._check_identity(components):
+            return self._offline_data()
+        self._force_full = True
+        return await self._async_fetch()
+
+    def _check_identity(self, components: list[DeviceComponent]) -> bool:
+        """Compare the reported server with the one the entry was set up for.
+
+        Returns False, and raises a repair issue, when a different server answers.
+        An entry without a unique ID (a server that does not report one) is not
+        checked.
+        """
+        server = find_server_component(components)
+        expected = self.config_entry.unique_id
+        reported = unique_id_from_component(server) if server is not None else None
+        issue_id = f"{ISSUE_WRONG_DEVICE}_{self.config_entry.entry_id}"
+        if expected is None or reported is None or reported == expected:
+            if self._wrong_device:
+                _LOGGER.info("The expected Dolby DSS answers again at %s", self.client.base_url)
+                self._wrong_device = False
+                ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return True
+        if not self._wrong_device:
+            _LOGGER.warning(
+                "A different Dolby DSS answers at %s; reading and control are stopped "
+                "until the expected server answers again",
+                self.client.base_url,
+            )
+            self._wrong_device = True
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                issue_id,
+                is_fixable=False,
+                severity=ir.IssueSeverity.ERROR,
+                translation_key=ISSUE_WRONG_DEVICE,
+                translation_placeholders={
+                    "name": self.config_entry.title,
+                    "host": self.client.host,
+                },
+            )
+        return False
+
+    def _update_clock_issue(self) -> None:
+        """Raise a repair issue while the server clock is far off, remove it after."""
+        issue_id = f"{ISSUE_CLOCK_OFFSET}_{self.config_entry.entry_id}"
+        offset = self._clock_offset
+        if offset is None or abs(offset) <= CLOCK_OFFSET_LIMIT.total_seconds():
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        # Whole minutes, so the issue does not change on every check.
+        minutes = round(abs(offset) / 60)
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="clock_ahead" if offset > 0 else "clock_behind",
+            translation_placeholders={
+                "name": self.config_entry.title,
+                "minutes": str(minutes),
+                "time_zone": self._time_zone or "?",
+            },
+        )
+
     async def _async_fetch_slow(self) -> None:
-        """Fetch values that rarely change: shows, clock and alarms."""
+        """Fetch values that rarely change: identity, alarms, shows and clock."""
+        components = await self._optional("device_components", self.client.get_device_components)
+        if components is None:
+            self._alarms = ()
+        else:
+            if not self._check_identity(components):
+                return
+            self._components = tuple(components)
+            self._alarms = tuple(alarm for component in components for alarm in component.alarms)
+            server = find_server_component(components)
+            if (
+                server is not None
+                and server.version
+                and server.version != self._sw_version
+                and self._update_device_version(server.version)
+            ):
+                self._sw_version = server.version
+
         shows = await self._optional("shows", self.client.get_show_infos)
         if shows is not None:
             self._shows = {show.show_id: show for show in shows}
@@ -280,21 +391,7 @@ class DSSCoordinator(DataUpdateCoordinator[DSSData]):
         else:
             self._clock_offset = None
             self._time_zone = None
-
-        components = await self._optional("device_components", self.client.get_device_components)
-        if components is None:
-            self._alarms = ()
-            return
-        self._components = tuple(components)
-        self._alarms = tuple(alarm for component in components for alarm in component.alarms)
-        server = find_server_component(components)
-        if (
-            server is not None
-            and server.version
-            and server.version != self._sw_version
-            and self._update_device_version(server.version)
-        ):
-            self._sw_version = server.version
+        self._update_clock_issue()
 
     def _update_device_version(self, version: str) -> bool:
         """Store the reported software version in the device registry.

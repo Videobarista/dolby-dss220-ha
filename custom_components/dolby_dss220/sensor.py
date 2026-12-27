@@ -144,6 +144,8 @@ SENSORS: tuple[DSSSensorDescription, ...] = (
     DSSSensorDescription(
         key="clip_timecode",
         translation_key="clip_timecode",
+        # Changes every poll while playing; the media player shows the same.
+        entity_registry_enabled_default=False,
         value_fn=_clip_timecode,
     ),
     DSSSensorDescription(
@@ -157,6 +159,7 @@ SENSORS: tuple[DSSSensorDescription, ...] = (
     DSSSensorDescription(
         key="show_timecode",
         translation_key="show_timecode",
+        entity_registry_enabled_default=False,
         value_fn=_show_timecode,
     ),
     DSSSensorDescription(
@@ -171,6 +174,7 @@ SENSORS: tuple[DSSSensorDescription, ...] = (
         key="alarms",
         translation_key="alarms",
         state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
         value_fn=lambda data: len(data.alarms),
         attributes_fn=_alarm_attributes,
     ),
@@ -191,6 +195,7 @@ SENSORS: tuple[DSSSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.MILLISECONDS,
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
         suggested_display_precision=0,
         value_fn=lambda data: data.response_time,
     ),

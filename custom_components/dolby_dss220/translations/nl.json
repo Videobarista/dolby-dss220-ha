@@ -140,6 +140,23 @@
     },
     "unknown_source": {
       "message": "Onbekende show: {source}"
+    },
+    "wrong_device": {
+      "message": "Op het ingestelde adres antwoordt een andere Dolby DSS, dus opdrachten worden tegengehouden. Zie de reparatiemelding voor de oplossing."
+    }
+  },
+  "issues": {
+    "wrong_device": {
+      "title": "Er antwoordt een andere Dolby DSS op {host}",
+      "description": "De server op {host} meldt zich als een andere Dolby DSS dan de server waarvoor \"{name}\" is ingesteld. Home Assistant stopt met uitlezen en bedienen, zodat er niet per ongeluk een voorstelling in een andere zaal start of stopt.\n\nIs het adres van je server veranderd? Open dan de integratie, kies **Opnieuw configureren** en vul het nieuwe adres in. Vervangt deze server de oude? Verwijder dan de vermelding en voeg de server opnieuw toe.\n\nDeze melding verdwijnt vanzelf zodra de verwachte server weer op het adres antwoordt."
+    },
+    "clock_ahead": {
+      "title": "De klok van {name} loopt {minutes} minuten voor",
+      "description": "De klok van \"{name}\" loopt {minutes} minuten voor op Home Assistant (tijdzone op de server: {time_zone}). De server gebruikt deze klok voor zijn planning en logs, dus geplande voorstellingen starten op het verkeerde moment.\n\nZet de tijd op de server goed, bijvoorbeeld door een NTP-server in te stellen in de `config`-console van de server (log op de console in als `config`). De server heeft dan wel een route naar die NTP-server nodig.\n\nDeze melding verdwijnt vanzelf zodra de klok minder dan 5 minuten afwijkt van Home Assistant."
+    },
+    "clock_behind": {
+      "title": "De klok van {name} loopt {minutes} minuten achter",
+      "description": "De klok van \"{name}\" loopt {minutes} minuten achter op Home Assistant (tijdzone op de server: {time_zone}). De server gebruikt deze klok voor zijn planning en logs, dus geplande voorstellingen starten op het verkeerde moment.\n\nZet de tijd op de server goed, bijvoorbeeld door een NTP-server in te stellen in de `config`-console van de server (log op de console in als `config`). De server heeft dan wel een route naar die NTP-server nodig.\n\nDeze melding verdwijnt vanzelf zodra de klok minder dan 5 minuten afwijkt van Home Assistant."
     }
   }
 }

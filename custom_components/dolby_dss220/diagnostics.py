@@ -36,6 +36,7 @@ async def async_get_config_entry_diagnostics(
             "options": dict(entry.options),
             "unique_id": entry.unique_id,
             "allow_control": coordinator.allow_control,
+            "wrong_device": coordinator.wrong_device,
             "unavailable_features": coordinator.unavailable_features,
             "current_show": asdict(current_show) if current_show is not None else None,
             "components": [asdict(component) for component in coordinator.components],

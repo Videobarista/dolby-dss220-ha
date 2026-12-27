@@ -101,9 +101,15 @@ class DSSClient:
     ) -> None:
         """Initialize the client."""
         self._session = session
+        self._host = host
         self._base_url = build_base_url(host, port)
         self._timeout = aiohttp.ClientTimeout(total=timeout)
         self._lock = asyncio.Lock()
+
+    @property
+    def host(self) -> str:
+        """Return the configured host."""
+        return self._host
 
     @property
     def base_url(self) -> str:

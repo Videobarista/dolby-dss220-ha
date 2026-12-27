@@ -9,9 +9,11 @@ from __future__ import annotations
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import DSSClient
+from .const import DOMAIN, ISSUE_CLOCK_OFFSET, ISSUE_WRONG_DEVICE
 from .coordinator import DSSCoordinator
 
 PLATFORMS: list[Platform] = [
@@ -40,5 +42,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: DSSConfigEntry) -> bool:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: DSSConfigEntry) -> bool:
-    """Unload a config entry."""
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    """Unload a config entry and remove its repair issues."""
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded:
+        # Raised again at the next check if the cause is still there.
+        for issue in (ISSUE_WRONG_DEVICE, ISSUE_CLOCK_OFFSET):
+            ir.async_delete_issue(hass, DOMAIN, f"{issue}_{entry.entry_id}")
+    return unloaded

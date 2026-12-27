@@ -113,6 +113,7 @@ async def test_request_format(client: DSSClient, session: FakeSession) -> None:
     assert kwargs["timeout"].total == 5
     assert b"<m:getInputSelectRequest" in kwargs["data"]
     assert client.base_url == BASE
+    assert client.host == "192.0.2.10"
 
 
 async def test_playback_and_lists(client: DSSClient, session: FakeSession) -> None:

@@ -7,7 +7,7 @@ from datetime import timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.dolby_dss220.const import (
     CONF_ALLOW_CONTROL,
@@ -38,6 +38,7 @@ def make_client() -> MagicMock:
     """Build a stand-in for DSSClient that answers like a playing DSS220."""
     client = MagicMock()
     client.base_url = build_base_url(HOST, PORT)
+    client.host = HOST
     client.get_playback_state = AsyncMock(return_value=PLAYBACK)
     client.get_input_select = AsyncMock(return_value="SERVER")
     client.get_schedule_mode = AsyncMock(return_value="MANUAL")

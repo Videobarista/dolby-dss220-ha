@@ -47,6 +47,8 @@ class DSSEntity(CoordinatorEntity[DSSCoordinator]):
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="control_disabled"
             )
+        if self.coordinator.wrong_device:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="wrong_device")
         try:
             await func(*args)
         except ValueError as err:

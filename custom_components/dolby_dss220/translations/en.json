@@ -140,6 +140,23 @@
     },
     "unknown_source": {
       "message": "Unknown show: {source}"
+    },
+    "wrong_device": {
+      "message": "A different Dolby DSS answers at the configured address, so commands are blocked. See the repair issue for how to fix it."
+    }
+  },
+  "issues": {
+    "wrong_device": {
+      "title": "A different Dolby DSS answers at {host}",
+      "description": "The server at {host} reports itself as a different Dolby DSS than the one \"{name}\" was set up for. Home Assistant stops reading and controlling it, so a show in another auditorium cannot be started or stopped by mistake.\n\nIf the address of your server changed, open the integration entry, choose **Reconfigure** and enter the new address. If this server replaced the old one, delete the entry and add the server again.\n\nThis issue disappears by itself once the expected server answers at the address again."
+    },
+    "clock_ahead": {
+      "title": "The clock of {name} is {minutes} minutes ahead",
+      "description": "The clock of \"{name}\" runs {minutes} minutes ahead of Home Assistant (time zone on the server: {time_zone}). The server uses this clock for its schedule and logs, so scheduled shows start at the wrong time.\n\nSet the time on the server, for instance by setting an NTP server in the `config` console of the server (log in on the console as `config`). The server needs a route to that NTP server.\n\nThis issue disappears by itself once the clock is within 5 minutes of Home Assistant."
+    },
+    "clock_behind": {
+      "title": "The clock of {name} is {minutes} minutes behind",
+      "description": "The clock of \"{name}\" runs {minutes} minutes behind Home Assistant (time zone on the server: {time_zone}). The server uses this clock for its schedule and logs, so scheduled shows start at the wrong time.\n\nSet the time on the server, for instance by setting an NTP server in the `config` console of the server (log in on the console as `config`). The server needs a route to that NTP server.\n\nThis issue disappears by itself once the clock is within 5 minutes of Home Assistant."
     }
   }
 }

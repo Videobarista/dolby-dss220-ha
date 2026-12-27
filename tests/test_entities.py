@@ -5,7 +5,7 @@ from __future__ import annotations
 from unittest.mock import MagicMock
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.dolby_dss220.sensor import remaining, timecode
 from custom_components.dolby_dss220.soap import DSSFaultError, PlaybackState
@@ -23,6 +23,7 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 
 from .const import CLIP_ID, CLIP_NAME, SHOW_ID
 from .test_init import entity_id, setup_entry, state
@@ -160,6 +161,7 @@ async def test_switch_refused(
     assert err.value.translation_key == "command_failed"
 
 
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_sensors(
     hass: HomeAssistant, mock_client: MagicMock, mock_config_entry: MockConfigEntry
 ) -> None:
@@ -189,6 +191,7 @@ async def test_sensors(
     assert clock.attributes["time_zone"] == "WET"
 
 
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_sensors_without_playback(
     hass: HomeAssistant, mock_client: MagicMock, mock_config_entry: MockConfigEntry
 ) -> None:
@@ -217,6 +220,22 @@ async def test_unlisted_transport_state(
     mock_client.get_playback_state.return_value = PlaybackState(transport_state="WARMING_UP")
     await setup_entry(hass, mock_config_entry)
     assert state(hass, "sensor", "transport_state") == STATE_UNKNOWN
+
+
+async def test_disabled_by_default(
+    hass: HomeAssistant, mock_client: MagicMock, mock_config_entry: MockConfigEntry
+) -> None:
+    """Sensors that change on every poll or only help with debugging start disabled."""
+    await setup_entry(hass, mock_config_entry)
+    registry = er.async_get(hass)
+    for key in ("clip_timecode", "show_timecode", "response_time"):
+        entry = registry.async_get(entity_id(hass, "sensor", key))
+        assert entry is not None
+        assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION, key
+    for key in ("clip_remaining", "show_remaining", "alarms", "last_seen"):
+        entry = registry.async_get(entity_id(hass, "sensor", key))
+        assert entry is not None
+        assert entry.disabled_by is None, key
 
 
 def test_formatting() -> None:

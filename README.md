@@ -8,38 +8,54 @@
 [![Tests](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/tests.yml)
 [![Local only](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/local-only.yml/badge.svg?branch=main)](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/local-only.yml)
 [![IoT class](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVideobarista%2Fdolby-dss220-ha%2Fmain%2Fcustom_components%2Fdolby_dss220%2Fmanifest.json&query=%24.iot_class&label=IoT%20class&color=41BDF5)](#local-only)
-[![Quality scale: Bronze (aligned)](https://img.shields.io/badge/quality%20scale-bronze%20(aligned)-cd7f32.svg)](https://developers.home-assistant.io/docs/core/integration-quality-scale/)
+[![Aligned with quality scale: Gold](https://img.shields.io/badge/aligned%20with%20quality%20scale-Gold-ffd700.svg)](#quality-scale)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Videobarista&repository=dolby-dss220-ha&category=integration)
 
 Home Assistant custom integration for the **Dolby DSS200 / DSS220 Show Store** cinema server, with
-its media block (for example a CAT745 IMB). It uses the server's own **SMI web services** (Show
-Management Interface): SOAP over HTTP on **TCP port 8080**, the documented interface theatre
-management systems use. No cloud, no web interface scraping, no TMS in between.
+its media block (for example a CAT745 IMB). See what is playing, which show and clip, how long is
+left, and run the show from your dashboards and automations: play, pause, choose a show, switch
+the media block to HDMI, close the douser, set the fader.
 
-Built from the WSDL and XSD schemas the server publishes itself (server software 4.9.5).
+It uses the server's own **SMI web services** (Show Management Interface): SOAP over HTTP on
+**TCP port 8080**, the documented interface theatre management systems use. No cloud, no web
+interface scraping, no TMS in between.
 
 > This is an independent community project. It is **not affiliated with, endorsed by, sponsored by
 > or supported by** Dolby Laboratories. See [Disclaimer](#disclaimer).
 
-## What you get
+## Supported devices
+
+| Device | Status |
+| --- | --- |
+| Dolby DSS220 with CAT745 IMB, server software 4.9.5 | Developed against; the connection and reading the input are confirmed on this combination |
+| Dolby DSS200 / DSS200i / DSS220 with server software 4.8 or 4.9 | Expected to work: same SMI web services |
+| Older 4.x software | May lack some operations; the entities for those stay unavailable |
+| Dolby DSL100 / DSL200 Show Library, DSS100 / DSP100 | Not supported |
+| Dolby IMS1000 / IMS2000 / IMS3000 | Not supported (other protocol; see [dolby-ims3000-ha](https://github.com/Videobarista/dolby-ims3000-ha)) |
+
+The integration is built from the WSDL and XSD schemas the server publishes itself. Volume, mute,
+douser and lamp are passed on by the server to the cinema processor and projector it is set up to
+control, so they work when the server itself can control them.
+
+## Supported functions
 
 | Entity | Type | What it does |
 | --- | --- | --- |
 | Server | `media_player` | Play, pause, stop, next/previous clip, seek, show selection (source), volume and mute |
 | Input | `select` | Media block input: Server, HDMI 1, HDMI 2 (HD-SDI appears when the server reports it) |
 | Schedule mode | `select` | Full automatic, select automatic or manual (configuration) |
-| Douser closed | `switch` | Douser of the projector, as controlled by the server |
-| Lamp | `switch` | Lamp (light) of the projector, as controlled by the server |
+| Douser closed | `switch` | Douser of the projector: on = closed |
+| Lamp | `switch` | Lamp (light) of the projector |
 | Transport state | `sensor` | Ready, playing, paused, stopped, unavailable, ... |
-| Current show | `sensor` | Name of the selected show (SPL) |
-| Current clip | `sensor` | Name of the clip (CPL) that is playing |
-| Clip timecode / Show timecode | `sensor` | `HH:MM:SS / HH:MM:SS` |
+| Current show | `sensor` | Name of the selected show (SPL), with its ID as attribute |
+| Current clip | `sensor` | Name of the clip (CPL) that is playing, with ID and position in the show |
 | Clip remaining / Show remaining | `sensor` | Remaining time in seconds |
-| Active alarms | `sensor` | Number of alarms of the server and its components, with the list as attribute |
+| Clip timecode / Show timecode | `sensor` | `HH:MM:SS / HH:MM:SS` (disabled by default) |
+| Active alarms | `sensor` | Number of alarms of the server and its components, with the list as attribute (diagnostic) |
 | Clock offset | `sensor` | Server clock minus Home Assistant clock, with the server time zone (diagnostic) |
-| Response time | `sensor` | Duration of the playback state request (diagnostic) |
+| Response time | `sensor` | Duration of the playback state request (diagnostic, disabled by default) |
 | Last seen | `sensor` | When the server last answered (diagnostic) |
 
 The media player shows the **clip** as title, with its position and duration, and the **show** as
@@ -55,6 +71,9 @@ content is left out.
 | Unavailable (media block not ready) | idle (the transport state sensor shows `unavailable`) |
 | Server does not answer | off |
 
+To enable an entity that is disabled by default: Settings → Devices & services → Dolby DSS220 →
+the device → the entity → settings → **Enabled**.
+
 ### Control is opt-in
 
 The integration starts **read-only**. Switch on **Allow control** while adding the server or later
@@ -67,72 +86,258 @@ A cinema server is often switched off for the night. An unreachable server does 
 setup fail: the media player shows **off**, the other entities become unavailable and everything
 returns on its own once the server answers again.
 
-## Requirements
+## Use cases
 
-- A Dolby DSS200 or DSS220 with server software 4.x and its SMI web services on port 8080.
-- Home Assistant 2025.10 or newer.
-- Network access from Home Assistant to **TCP 8080** of the server.
+- **Screening room or home cinema**: house lights, curtains and the room's audio follow the show,
+  and the dashboard shows what plays and how long is left.
+- **Small cinema without a TMS**: start the right show from a phone or a wall tablet, and get a
+  notification when a show nears its end or the server reports an alarm.
+- **Presentations and events**: one button puts the media block on HDMI for a laptop and opens the
+  douser, another puts it back on the server for the next screening.
+- **Quality control and festivals**: keep an eye on several auditoriums at once, including the
+  server clocks, which decide when scheduled shows start.
 
-The web services listen on the server's **management network**. On a server without a theatre
-network (only the auditorium port in use), set it to the auditorium network: log in on the
-console as `config`, open the advanced options and set **Management network** to **Auditorium**,
-then reboot. Without that, port 8080 does not answer on the auditorium address.
+## Examples
 
-The auditorium network of a DSS is fixed by Dolby and often has no default gateway. If Home
-Assistant is in another subnet, give the server a gateway in its own subnet (also in the
-`config` console) or put Home Assistant in that subnet, for instance with a dedicated VLAN.
+Entity IDs depend on the name of the device and the language of Home Assistant when the
+integration was added; check yours under Settings → Devices & services → Dolby DSS220. The
+examples use the IDs of an English installation. Commands need **Allow control**.
+
+### House lights down when the show plays
+
+```yaml
+automation:
+  - alias: "Cinema: house lights follow the show"
+    triggers:
+      - trigger: state
+        entity_id: media_player.dolby_dss220
+        to: playing
+        id: playing
+      - trigger: state
+        entity_id: media_player.dolby_dss220
+        from: playing
+        to: [idle, paused]
+        id: stopped
+    actions:
+      - choose:
+          - conditions:
+              - condition: trigger
+                id: playing
+            sequence:
+              - action: light.turn_on
+                target:
+                  entity_id: light.auditorium
+                data:
+                  brightness_pct: 5
+                  transition: 10
+        default:
+          - action: light.turn_on
+            target:
+              entity_id: light.auditorium
+            data:
+              brightness_pct: 80
+              transition: 5
+```
+
+### Five minutes left
+
+```yaml
+automation:
+  - alias: "Cinema: show ends in 5 minutes"
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.dolby_dss220_show_remaining
+        below: 300
+    conditions:
+      - condition: state
+        entity_id: media_player.dolby_dss220
+        state: playing
+    actions:
+      - action: notify.notify
+        data:
+          message: >-
+            {{ state_attr('media_player.dolby_dss220', 'media_playlist') }} ends in 5 minutes.
+```
+
+### Start a show
+
+```yaml
+script:
+  cinema_start_show:
+    alias: "Cinema: start the evening show"
+    sequence:
+      - action: media_player.select_source
+        target:
+          entity_id: media_player.dolby_dss220
+        data:
+          source: "Evening show"
+      - wait_for_trigger:
+          - trigger: state
+            entity_id: sensor.dolby_dss220_transport_state
+            to: ready
+        timeout: "00:01:00"
+        continue_on_timeout: false
+      - action: media_player.media_play
+        target:
+          entity_id: media_player.dolby_dss220
+```
+
+### Laptop on HDMI 1 for a presentation
+
+```yaml
+script:
+  cinema_presentation:
+    alias: "Cinema: laptop on HDMI 1"
+    sequence:
+      - action: select.select_option
+        target:
+          entity_id: select.dolby_dss220_input
+        data:
+          option: hdmi_1
+      - action: switch.turn_off
+        target:
+          entity_id: switch.dolby_dss220_douser_closed
+```
+
+### Notify on a server alarm
+
+```yaml
+automation:
+  - alias: "Cinema: server alarm"
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.dolby_dss220_active_alarms
+        above: 0
+    actions:
+      - action: notify.notify
+        data:
+          message: >-
+            Dolby DSS: {{ state_attr('sensor.dolby_dss220_active_alarms', 'alarms') | join(', ') }}
+```
+
+## How data is updated
+
+The integration polls the server over one HTTP connection at a time:
+
+| Every | What |
+| --- | --- |
+| 5 seconds | Transport state, positions, selected show and clip, input |
+| 30 seconds | Schedule mode, volume, mute, douser, lamp |
+| 5 minutes | Identity, components and alarms, show list, clock and time zone |
+
+A newly selected show that is not yet in the show list triggers one extra show list request.
+Clip names are cached. After every command everything is read again at once. A server that does
+not answer is tried once per 5 seconds, and comes back on its own.
+
+## Repairs
+
+The integration raises a repair issue (Settings → System → Repairs) when:
+
+- **A different server answers at the configured address.** The server reports another UUID than
+  the one the entry was set up for, for instance after an address change in another auditorium.
+  Home Assistant then stops reading and controlling it, so a show in another auditorium cannot be
+  started or stopped by mistake. Fix it with **Reconfigure** (new address of your own server), or
+  delete the entry and add the server again if it was replaced. The issue disappears once the
+  expected server answers again.
+- **The server clock is more than 5 minutes off.** The server uses its clock for its schedule and
+  logs. Set the time on the server, for instance with an NTP server in the `config` console. The
+  issue disappears once the clock is within 5 minutes.
 
 ## Installation
+
+### Before you start
+
+- Home Assistant 2025.10 or newer, with network access to **TCP 8080** of the server.
+- The web services listen on the server's **management network**. On a server without a theatre
+  network (only the auditorium port in use), set it to the auditorium network: log in on the
+  console as `config`, open the advanced options, set **Management network** to **Auditorium**
+  and reboot. Without that, port 8080 does not answer on the auditorium address.
+- The auditorium network of a DSS is fixed by Dolby (for example 192.168.1.129/25) and has no
+  default gateway. If Home Assistant is in another subnet, give the server a gateway in its own
+  subnet (also in the `config` console) and let your router pass Home Assistant's traffic to
+  TCP 8080, or put Home Assistant in that subnet, for instance with a dedicated VLAN.
+
+### HACS (custom repository)
 
 1. Use the **Open in HACS** button above, or add this repository by hand:
    HACS → Custom repositories → paste the repository URL, category **Integration**.
 2. Install, restart Home Assistant.
 3. Settings → Devices & services → Add integration → **Dolby DSS220**.
-4. Enter the IP address of the server. Port 8080 is the default of the SMI web services.
-   Choose whether Home Assistant may control the server.
-
-The server is identified by the UUID it reports, so it is not added twice. To change the address
-later, choose **Reconfigure** on the integration entry.
 
 ### Manual
 
 Copy `custom_components/dolby_dss220` to the `custom_components` folder of your Home Assistant
 configuration, restart Home Assistant and continue with step 3 above.
 
-## Removal
+## Configuration
 
-1. Go to **Settings → Devices & services** and open **Dolby DSS220**.
-2. Open the menu (three dots) next to the server and choose **Delete**.
-3. To remove the files as well: in HACS, open **Dolby DSS220** and choose **Remove**, or delete
-   `custom_components/dolby_dss220` for a manual installation. Restart Home Assistant afterwards.
+### Setup form
 
-Nothing is changed on the server itself.
+| Field | Default | Description |
+| --- | --- | --- |
+| Host | | IP address or host name of the server, for example `192.168.1.129`. No `http://` and no path. |
+| Port | `8080` | Port of the SMI web services. Only change it if your server uses another port. |
+| Allow control | off | Allow Home Assistant to change playback, show, input, volume, douser and lamp. When off, the integration only reads. |
 
-## Polling
+Home Assistant checks the connection before it saves. The server is identified by the UUID it
+reports, so it is not added twice.
 
-| Every | What |
-| --- | --- |
-| 5 seconds | Transport state, positions, selected show and clip, input |
-| 30 seconds | Schedule mode, volume, mute, douser, lamp |
-| 5 minutes | Show list, clock and time zone, components and alarms |
+### Options
 
-A newly selected show that is not yet in the show list triggers one extra show list request.
-Clip names are cached. After every command the state is read again at once.
+Settings → Devices & services → Dolby DSS220 → **Configure**:
+
+| Option | Default | Description |
+| --- | --- | --- |
+| Allow control | off | As in the setup form. Takes effect at the next poll, without a restart. |
+
+### Reconfigure
+
+Choose **Reconfigure** on the entry to change the host or port. The new address must belong to
+the same server; a different server is refused, so an entry never silently changes auditorium.
 
 ## Known limitations
 
-- **Volume, mute, douser and lamp** are passed on by the server to the cinema processor and the
-  projector it is set up to control. When the server has no such device configured, it answers
-  with a fault and the entity becomes unavailable (the media player then offers no volume
-  controls).
+- **No discovery.** A DSS has a fixed address and does not announce itself in a way Home
+  Assistant can find, so it is added by its address.
+- **Volume, mute, douser and lamp** go through the server to the cinema processor and projector
+  it is set up to control. Without such a device configured, the server answers with a fault and
+  the entity becomes unavailable (the media player then offers no volume controls). Dolby fixed
+  out-of-date lamp and douser states in server software 4.9.0.96.
 - **Seeking** positions within the current clip. The server positions within the whole show, so
   the integration adds the start of the current clip in the show to the position you choose.
-- Changing the input is only possible when the media block supports it; the server refuses it
-  otherwise and Home Assistant shows the error.
-- The show list is read every 5 minutes. A show ingested in the meantime shows up in the source
-  list at the next read, or at once after a command.
-- The clock offset sensor only shows the difference. Set the clock and time zone of the server
-  itself, for instance with an NTP server set in the `config` console.
+- **Changing the input** is only possible when the media block allows it; the server refuses it
+  otherwise and Home Assistant shows its reason.
+- **The show list** is read every 5 minutes. A show ingested in the meantime shows up in the source
+  list at the next read, or at once after a command. Shows that are not playable (missing KDM or
+  content) are not offered as source.
+- **The schedule keeps running.** In full automatic schedule mode the server starts scheduled shows
+  itself, whatever Home Assistant does. Show Manager and a TMS can still control the server too.
+- **One device per server.** The media block and the devices the server controls are not separate
+  devices in Home Assistant; their alarms appear on the server's alarm sensor.
+- The SMI web services have no password and no encryption; see
+  [Network security](#network-security).
+
+## Troubleshooting
+
+| Problem | What to check |
+| --- | --- |
+| "Cannot connect" while adding | The management network setting (see [Before you start](#before-you-start)), the gateway of the server, your router or firewall between the VLANs. From a computer in the same network, `http://<server>:8080/dcinema/ws/smi/v1/PlaybackControlService?wsdl` should open the description of the web service. |
+| "The server answered, but not like a Dolby DSS" | The port belongs to another service. Use port 8080 of the server's management address. |
+| Media player off while the server is on | Home Assistant cannot reach the server; check **Last seen** and the network as above. |
+| No play, pause or input controls | **Allow control** is off (integration options). |
+| Volume, douser or lamp unavailable | The server has no cinema processor or projector it can control for that function; the diagnostics list it under `unavailable_features`. |
+| A command fails | The error shows the server's reason, for example a show that is not ready yet. |
+| Repair "a different Dolby DSS answers" | See [Repairs](#repairs). |
+| Repair about the server clock | Set an NTP server on the server; it needs a route to it. |
+
+For more detail, turn on debug logging (Settings → Devices & services → Dolby DSS220 → **Enable
+debug logging**), or in `configuration.yaml`:
+
+```yaml
+logger:
+  logs:
+    custom_components.dolby_dss220: debug
+```
 
 ## Diagnostics
 
@@ -165,6 +370,7 @@ What the integration does on its side:
 - Every answer is size-limited (4 MB), parsed with `defusedxml` and has a time limit; redirects
   are not followed.
 - It sends one request at a time, and an unreachable server is tried once per polling interval.
+- A different server at the configured address is neither read nor controlled.
 - Diagnostics leave out the IP address and the identifiers of the server and its components.
 - Every Home Assistant user, admin or not, can operate the server once control is on. Limit who
   has an account.
@@ -191,29 +397,44 @@ asks the server for its state over the local network).
 This covers the integration itself; what Home Assistant does (for example its optional analytics)
 is up to your Home Assistant settings.
 
+## Removal
+
+1. Go to **Settings → Devices & services** and open **Dolby DSS220**.
+2. Open the menu (three dots) next to the server and choose **Delete**. Its repair issues go with it.
+3. To remove the files as well: in HACS, open **Dolby DSS220** and choose **Remove**, or delete
+   `custom_components/dolby_dss220` for a manual installation. Restart Home Assistant afterwards.
+
+Nothing is changed on the server itself.
+
 ## Quality scale
 
-This integration is aligned with the **Bronze** tier of the
+This integration is aligned with the **Gold** tier (and so Bronze and Silver) of the
 [Home Assistant integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/).
 Home Assistant only grades integrations that ship with Home Assistant itself, so this is a
-self-assessment, not an official rating. The status per rule is recorded in
+self-assessment, not an official rating. The status per rule, with the reason for every
+exemption, is recorded in
 [`quality_scale.yaml`](custom_components/dolby_dss220/quality_scale.yaml).
 
-One rule is deliberately not followed: *test-before-setup* asks an integration to hold back its
-setup while the device does not answer. A cinema server switched off for the night is a normal
-state, so the integration sets it up anyway and shows it as off (see
-[Switched off is not an error](#switched-off-is-not-an-error)).
+Rules that do not apply here, in short:
+
+- *test-before-setup*: a cinema server switched off for the night is a normal state, so the
+  integration sets it up anyway and shows it as off.
+- *discovery*: a DSS has a fixed address and does not announce itself.
+- *reauthentication-flow*: the SMI web services have no password.
+- *dynamic-devices* and *stale-devices*: one entry is one server and one device.
 
 ## Development
 
-The tests use [pytest-homeassistant-custom-component](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component)
-and run on every push. To run them locally (Python 3.14):
+The tests use Home Assistant's own test package (`pytest-homeassistant`, on the same version as
+Home Assistant) and run on every push; the workflow fails below 95 % coverage. They talk to an
+in-memory server that answers with SOAP messages in the server's own format. To run them locally
+(Python 3.14):
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements_test.txt
-pytest
+pytest --cov --cov-report=term-missing
 ```
 
 `python3 scripts/check_local_only.py` runs the local-only check on its own (standard library

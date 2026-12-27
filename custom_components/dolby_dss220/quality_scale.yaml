@@ -2,7 +2,8 @@
 # https://developers.home-assistant.io/docs/core/integration-quality-scale/
 #
 # Custom integrations are not graded by Home Assistant; this file records how the
-# integration aligns with the Bronze tier. Higher tiers are not claimed.
+# integration aligns with the Bronze, Silver and Gold tiers. No official tier is
+# claimed. Platinum is not a goal.
 rules:
   # Bronze
   action-setup:
@@ -12,7 +13,7 @@ rules:
     status: done
     comment: >-
       Transport state and input every 5 seconds, volume, douser and lamp every
-      30 seconds, the show list, clock and alarms every 5 minutes.
+      30 seconds, identity, alarms, show list and clock every 5 minutes.
   brands: done
   common-modules: done
   config-flow-test-coverage: done
@@ -20,8 +21,8 @@ rules:
   dependency-transparency:
     status: done
     comment: >-
-      One requirement, defusedxml, to parse SOAP responses safely; Home Assistant
-      ships it itself. The SOAP client is part of the integration.
+      One requirement, defusedxml, to parse SOAP responses safely. The SOAP client
+      is part of the integration.
   docs-actions:
     status: exempt
     comment: The integration registers no service actions of its own.
@@ -45,6 +46,100 @@ rules:
     status: exempt
     comment: >-
       A cinema server switched off for the night is a normal state. An
-      unreachable server is set up anyway and shown as off; it comes back on
-      its own when the server answers again.
+      unreachable server is set up anyway and shown as off; it comes back on its
+      own when the server answers again.
   unique-config-entry: done
+
+  # Silver
+  action-exceptions:
+    status: done
+    comment: >-
+      Entity actions raise translated errors: control switched off, a value the
+      server does not accept, a command the server refuses with a SOAP fault, and
+      a different server at the configured address.
+  config-entry-unloading:
+    status: done
+    comment: Platforms are unloaded and the entry's repair issues are removed.
+  docs-configuration-parameters:
+    status: done
+    comment: The option "Allow control" is described in the README.
+  docs-installation-parameters:
+    status: done
+    comment: The fields of the setup form (host, port, allow control) are described in the README.
+  entity-unavailable:
+    status: done
+    comment: >-
+      Entities are unavailable while the server does not answer; the media player
+      shows off. A value the server answers with a fault (for example no projector
+      configured) makes only that entity unavailable.
+  integration-owner: done
+  log-when-unavailable:
+    status: done
+    comment: >-
+      The server going offline and coming back are each logged once at info level.
+      A different server at the address is logged once as a warning, the return of
+      the expected server once at info level.
+  parallel-updates: done
+  reauthentication-flow:
+    status: exempt
+    comment: The SMI web services have no authentication; there is nothing to re-enter.
+  test-coverage:
+    status: done
+    comment: Above 95 %; the Tests workflow fails below 95 %.
+
+  # Gold
+  devices:
+    status: done
+    comment: >-
+      One device per server, with manufacturer, model and the software version the
+      server reports (kept up to date).
+  diagnostics:
+    status: done
+    comment: The address and the identifiers of the server and its components are redacted.
+  discovery:
+    status: exempt
+    comment: >-
+      A DSS cannot be discovered by Home Assistant: it has a fixed IP address set by
+      Dolby (DHCP is not used), and Dolby documents no mDNS, Bonjour or SSDP
+      announcement for it. The discovery used by Dolby Show Manager is Dolby's own
+      and not open to other software. The server is added by its address.
+  discovery-update-info:
+    status: exempt
+    comment: Without discovery there is no discovery information to update an entry from.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: exempt
+    comment: >-
+      One entry is one server. Its media block and the devices it controls are not
+      separate devices in Home Assistant; their alarms are shown on the server.
+  entity-category: done
+  entity-device-class:
+    status: done
+    comment: >-
+      Enum, duration and timestamp where they apply. Show and clip names, timecodes
+      and the alarm count have no matching device class.
+  entity-disabled-by-default:
+    status: done
+    comment: >-
+      The clip and show timecode sensors (they change on every poll while playing;
+      the media player shows the same) and the response time start disabled.
+  entity-translations: done
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow: done
+  repair-issues:
+    status: done
+    comment: >-
+      A different server at the configured address (another UUID) creates an issue
+      and blocks reading and control until the expected server answers again. A
+      server clock more than 5 minutes off creates an issue that explains how to
+      set it. Both are removed by themselves once the cause is gone.
+  stale-devices:
+    status: exempt
+    comment: One device per entry, removed together with the entry.

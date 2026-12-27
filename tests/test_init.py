@@ -6,7 +6,7 @@ from dataclasses import replace
 from datetime import timedelta
 from unittest.mock import MagicMock
 
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 
 from custom_components.dolby_dss220.const import CONF_ALLOW_CONTROL, DOMAIN
 from custom_components.dolby_dss220.diagnostics import async_get_config_entry_diagnostics

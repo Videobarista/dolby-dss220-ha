@@ -1,5 +1,10 @@
-# Test dependencies. The plugin pins the Home Assistant release the tests run against.
-pytest-homeassistant-custom-component==0.13.375
+# Test dependencies. Home Assistant's own test package is released together with
+# Home Assistant; keep both on the same version. The bluetooth extra pins the
+# Bluetooth libraries to the versions of that release: the fixtures patch them
+# for every test, also in integrations without Bluetooth.
+homeassistant==2026.12.3
+pytest-homeassistant[bluetooth]==2026.12.3
+pytest-cov==7.1.0
 # Requirement of the integration (manifest.json). Home Assistant does not install
-# requirements while testing, and the release the plugin pins does not ship it yet.
-defusedxml>=0.7.1
+# requirements while testing, and does not ship this one itself.
+defusedxml==0.7.1

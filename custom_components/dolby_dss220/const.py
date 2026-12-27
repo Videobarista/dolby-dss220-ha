@@ -21,6 +21,13 @@ SCAN_INTERVAL: Final = timedelta(seconds=5)
 MEDIUM_INTERVAL: Final = timedelta(seconds=30)
 SLOW_INTERVAL: Final = timedelta(minutes=5)
 
+# A server clock further off than this raises a repair issue.
+CLOCK_OFFSET_LIMIT: Final = timedelta(minutes=5)
+
+# Repair issue IDs; the entry ID is appended.
+ISSUE_WRONG_DEVICE: Final = "wrong_device"
+ISSUE_CLOCK_OFFSET: Final = "clock_offset"
+
 # Upper bound for the clip-name cache.
 CLIP_CACHE_SIZE: Final = 500
 
