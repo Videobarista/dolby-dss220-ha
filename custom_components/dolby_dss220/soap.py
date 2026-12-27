@@ -19,6 +19,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 import ipaddress
+import math
 import re
 from typing import TYPE_CHECKING
 from xml.sax.saxutils import escape
@@ -257,7 +258,8 @@ def validate_uuid(value: str) -> str:
 
 def format_duration(seconds: float) -> str:
     """Format a number of seconds as an xs:duration."""
-    if seconds != seconds or seconds < 0:  # NaN or negative
+    # NaN and infinity have no xs:duration; a negative position makes no sense.
+    if not math.isfinite(seconds) or seconds < 0:
         raise ValueError(f"Invalid position: {seconds!r}")
     total = float(seconds)
     hours = int(total // 3600)

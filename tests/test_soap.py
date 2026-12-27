@@ -119,7 +119,7 @@ def test_durations() -> None:
     """xs:duration values are converted both ways."""
     assert soap.format_duration(3725.5) == "PT1H2M5.500S"
     assert soap.format_duration(0) == "PT0H0M0.000S"
-    for bad in (-1.0, float("nan")):
+    for bad in (-1.0, float("nan"), float("inf")):
         with pytest.raises(ValueError):
             soap.format_duration(bad)
 
