@@ -1,6 +1,7 @@
 # Dolby DSS220 for Home Assistant
 
-<!-- ha-marketplace:exclude-start -->
+⭐ **Using or liking this integration? Give it a star on [GitHub](https://github.com/Videobarista/dolby-dss220-ha)**, it helps others find it.
+
 [![Release](https://img.shields.io/github/v/release/Videobarista/dolby-dss220-ha?sort=semver)](https://github.com/Videobarista/dolby-dss220-ha/releases)
 [![Ruff](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/ruff.yml/badge.svg?branch=main)](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/ruff.yml)
 [![hassfest](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/hassfest.yml/badge.svg?branch=main)](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/hassfest.yml)
@@ -12,6 +13,7 @@
 [![Quality scale: Gold (aligned)](https://img.shields.io/badge/quality%20scale-Gold%20(aligned)-ffd700.svg)](#quality-scale)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
+<!-- ha-marketplace:exclude-start -->
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Videobarista&repository=dolby-dss220-ha&category=integration)
 <!-- ha-marketplace:exclude-end -->
 

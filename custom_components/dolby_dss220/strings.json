@@ -18,12 +18,12 @@
       "reconfigure": {
         "title": "Reconfigure Dolby DSS220",
         "data": {
-          "host": "Host",
-          "port": "Port"
+          "host": "[%key:component::dolby_dss220::config::step::user::data::host%]",
+          "port": "[%key:component::dolby_dss220::config::step::user::data::port%]"
         },
         "data_description": {
           "host": "IP address or host name of the server.",
-          "port": "Port of the SMI web services (default 8080)."
+          "port": "[%key:component::dolby_dss220::config::step::user::data_description::port%]"
         }
       }
     },
@@ -44,10 +44,10 @@
       "init": {
         "title": "Dolby DSS220 options",
         "data": {
-          "allow_control": "Allow control"
+          "allow_control": "[%key:component::dolby_dss220::config::step::user::data::allow_control%]"
         },
         "data_description": {
-          "allow_control": "Allow Home Assistant to change playback, input, volume, douser and lamp. When off, the integration only reads the state."
+          "allow_control": "[%key:component::dolby_dss220::config::step::user::data_description::allow_control%]"
         }
       }
     }
