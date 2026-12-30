@@ -272,7 +272,16 @@ def test_device_components() -> None:
     assert server is components[0]
     assert server.model == "DSS220"
     assert server.version == "4.9.5.2"
-    assert server.properties == {"BIOS Version": "1.0c_Dolby", "Software Version": "4.9.5.2"}
+    assert server.properties == {
+        "BIOS Version": "1.0c_Dolby",
+        "Software Version": "4.9.5.2",
+        "Auditorium IP Address": "192.0.2.10",
+    }
+    assert server.property_types == {
+        "BIOS Version": "VERSION",
+        "Software Version": "VERSION",
+        "Auditorium IP Address": "NETWORK",
+    }
     assert server.alarms == (
         soap.DeviceAlarm(
             component="DSS220", alarm_type="FAN", severity="WARNING", name="Fan 5 not detected"

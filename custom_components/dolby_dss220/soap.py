@@ -16,7 +16,7 @@ Security notes:
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 import ipaddress
 import math
@@ -218,6 +218,8 @@ class DeviceComponent:
     version: str | None
     properties: dict[str, str]
     alarms: tuple[DeviceAlarm, ...]
+    # Type of each property (VERSION, NETWORK, HARDWARE, ...), as the server reports it.
+    property_types: dict[str, str] = field(default_factory=dict)
 
 
 # --------------------------------------------------------------------------
@@ -526,6 +528,7 @@ def parse_device_components(response: Element) -> list[DeviceComponent]:
             continue
         model = _text(item, "deviceComponentModel")
         properties: dict[str, str] = {}
+        property_types: dict[str, str] = {}
         versions: list[tuple[str, str]] = []
         for prop in _children(item, "deviceComponentProperty"):
             name = _text(prop, "name")
@@ -533,7 +536,9 @@ def parse_device_components(response: Element) -> list[DeviceComponent]:
             if not name or value is None:
                 continue
             properties[name] = value
-            if _enum_value(_child(prop, "type")) == "VERSION":
+            prop_type = _enum_value(_child(prop, "type")) or "UNKNOWN"
+            property_types[name] = prop_type
+            if prop_type == "VERSION":
                 versions.append((name, value))
         # Prefer a property that names the software version over e.g. firmware.
         version = next(
@@ -559,6 +564,7 @@ def parse_device_components(response: Element) -> list[DeviceComponent]:
                 version=version,
                 properties=properties,
                 alarms=alarms,
+                property_types=property_types,
             )
         )
     return components

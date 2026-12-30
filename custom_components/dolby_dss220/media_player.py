@@ -19,7 +19,7 @@ from . import DSSConfigEntry
 from .const import DOMAIN
 from .coordinator import DSSCoordinator
 from .entity import DSSEntity
-from .soap import ShowInfo
+from .soap import PlaybackState, ShowInfo
 
 PARALLEL_UPDATES = 1
 
@@ -44,9 +44,29 @@ CONTROL_FEATURES = (
     | MediaPlayerEntityFeature.STOP
     | MediaPlayerEntityFeature.NEXT_TRACK
     | MediaPlayerEntityFeature.PREVIOUS_TRACK
-    | MediaPlayerEntityFeature.SEEK
     | MediaPlayerEntityFeature.SELECT_SOURCE
 )
+
+
+def seek_offset(playback: PlaybackState | None) -> float | None:
+    """Return where the current clip starts in the selected content, in seconds.
+
+    The server positions within the selected content: a selected clip is the
+    content itself, a selected show is positioned as a whole. The start of the
+    clip in a show follows from the two positions the server reports. Without
+    them it is unknown, and seeking is not offered rather than guessed.
+    """
+    if playback is None:
+        return None
+    if playback.content_type == "CLIP":
+        return 0.0
+    if (
+        playback.content_type == "SHOW"
+        and playback.show_position is not None
+        and playback.clip_position is not None
+    ):
+        return playback.show_position - playback.clip_position
+    return None
 
 
 def source_map(shows: dict[str, ShowInfo]) -> dict[str, str]:
@@ -105,6 +125,8 @@ class DSSMediaPlayer(DSSEntity, MediaPlayerEntity):
         if not self.coordinator.allow_control or not data.online:
             return MediaPlayerEntityFeature(0)
         features = CONTROL_FEATURES
+        if seek_offset(data.playback) is not None:
+            features |= MediaPlayerEntityFeature.SEEK
         if data.volume is not None:
             features |= MediaPlayerEntityFeature.VOLUME_SET | MediaPlayerEntityFeature.VOLUME_STEP
         if data.muted is not None:
@@ -219,18 +241,18 @@ class DSSMediaPlayer(DSSEntity, MediaPlayerEntity):
     async def async_media_seek(self, position: float) -> None:
         """Seek within the current clip.
 
-        The server positions within the whole show, so the start of the current
-        clip in the show is added to the requested clip position.
+        The server positions within the selected content, so the start of the
+        current clip in the show is added to the requested clip position. When
+        the server does not report that start, nothing is sent.
         """
-        target = float(position)
-        playback = self.coordinator.data.playback
-        if (
-            playback is not None
-            and playback.show_position is not None
-            and playback.clip_position is not None
-        ):
-            target += playback.show_position - playback.clip_position
-        await self._async_command(self.coordinator.client.go_to_position, max(0.0, target))
+        offset = seek_offset(self.coordinator.data.playback)
+        if offset is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="position_unknown"
+            )
+        await self._async_command(
+            self.coordinator.client.go_to_position, max(0.0, float(position) + offset)
+        )
 
     async def async_select_source(self, source: str) -> None:
         """Select a show for playback."""

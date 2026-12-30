@@ -141,6 +141,9 @@
     "unknown_source": {
       "message": "Onbekende show: {source}"
     },
+    "position_unknown": {
+      "message": "De server meldt niet waar de huidige clip in de show begint, dus de positie kan niet worden ingesteld. Probeer het opnieuw terwijl de show speelt of gepauzeerd is."
+    },
     "wrong_device": {
       "message": "Op het ingestelde adres antwoordt een andere Dolby DSS, dus opdrachten worden tegengehouden. Zie de reparatiemelding voor de oplossing."
     }

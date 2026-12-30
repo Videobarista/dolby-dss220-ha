@@ -7,7 +7,6 @@ from typing import Final
 
 DOMAIN: Final = "dolby_dss220"
 MANUFACTURER: Final = "Dolby"
-DEFAULT_MODEL: Final = "DSS220"
 DEFAULT_NAME: Final = "Dolby DSS220"
 DEFAULT_PORT: Final = 8080
 

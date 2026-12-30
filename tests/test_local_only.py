@@ -131,7 +131,11 @@ def test_static_check_catches_leaks(tmp_path: Path) -> None:
     leaky = tmp_path / "leaky"
     shutil.copytree(ROOT / "custom_components" / "dolby_dss220", leaky)
     manifest = json.loads((leaky / "manifest.json").read_text())
-    manifest.update(iot_class="cloud_polling", requirements=["phonehome==1.0"])
+    manifest.update(
+        iot_class="cloud_polling",
+        connectivity=["network", "cloud"],
+        requirements=["phonehome==1.0"],
+    )
     (leaky / "manifest.json").write_text(json.dumps(manifest))
     (leaky / "telemetry.py").write_text(
         "import asyncio\n"
@@ -150,6 +154,7 @@ def test_static_check_catches_leaks(tmp_path: Path) -> None:
     text = "\n".join(problems)
     for expected in (
         "iot_class",
+        "connectivity includes 'cloud'",
         "phonehome",
         "imports requests",
         "async_get_clientsession() outside",

@@ -15,6 +15,7 @@ from custom_components.dolby_dss220.soap import (
     PlaybackState,
     ShowInfo,
 )
+from homeassistant.components.media_player import DATA_COMPONENT as MP_DATA_COMPONENT
 from homeassistant.components.media_player.const import (
     ATTR_INPUT_SOURCE,
     ATTR_MEDIA_SEEK_POSITION,
@@ -38,7 +39,7 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
-from .const import CLIP_NAME, SHOW2_ID, SHOW3_ID, SHOW_ID
+from .const import CLIP_ID, CLIP_NAME, SHOW2_ID, SHOW3_ID, SHOW_ID
 from .test_init import entity_id, poll, setup_entry
 
 
@@ -177,13 +178,43 @@ async def test_seek(
 async def test_seek_without_positions(
     hass: HomeAssistant, mock_client: MagicMock, mock_config_entry: MockConfigEntry
 ) -> None:
-    """Without show and clip positions the requested position is used as it is."""
+    """Without the show and clip positions seeking is not offered and nothing is sent."""
     mock_client.get_playback_state.return_value = PlaybackState(
-        transport_state="PAUSED", content_id=SHOW_ID, content_type="SHOW"
+        transport_state="PAUSED", content_id=SHOW_ID, content_type="SHOW", clip_position=3.0
     )
     player = await _player(hass, mock_config_entry)
-    await _call(hass, SERVICE_MEDIA_SEEK, player, **{ATTR_MEDIA_SEEK_POSITION: 12})
-    mock_client.go_to_position.assert_awaited_once_with(12.0)
+    features = MediaPlayerEntityFeature(hass.states.get(player).attributes["supported_features"])
+    assert MediaPlayerEntityFeature.SEEK not in features
+    assert MediaPlayerEntityFeature.PLAY in features
+
+    # Home Assistant refuses the action for a feature the player does not offer.
+    with pytest.raises(HomeAssistantError):
+        await _call(hass, SERVICE_MEDIA_SEEK, player, **{ATTR_MEDIA_SEEK_POSITION: 12})
+    # And the player itself refuses, for a call that slips through between two polls.
+    entity = hass.data[MP_DATA_COMPONENT].get_entity(player)
+    with pytest.raises(ServiceValidationError) as err:
+        await entity.async_media_seek(12)
+    assert err.value.translation_key == "position_unknown"
+    mock_client.go_to_position.assert_not_awaited()
+
+
+async def test_seek_in_selected_clip(
+    hass: HomeAssistant, mock_client: MagicMock, mock_config_entry: MockConfigEntry
+) -> None:
+    """A selected clip is positioned as it is: the clip is the whole content."""
+    mock_client.get_playback_state.return_value = PlaybackState(
+        transport_state="PAUSED",
+        content_id=CLIP_ID,
+        content_type="CLIP",
+        current_clip_id=CLIP_ID,
+        clip_position=10.0,
+        clip_duration=153.25,
+    )
+    player = await _player(hass, mock_config_entry)
+    features = MediaPlayerEntityFeature(hass.states.get(player).attributes["supported_features"])
+    assert MediaPlayerEntityFeature.SEEK in features
+    await _call(hass, SERVICE_MEDIA_SEEK, player, **{ATTR_MEDIA_SEEK_POSITION: 30})
+    mock_client.go_to_position.assert_awaited_once_with(30.0)
 
 
 async def test_select_source(

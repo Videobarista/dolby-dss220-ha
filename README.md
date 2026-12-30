@@ -1,17 +1,19 @@
 # Dolby DSS220 for Home Assistant
 
+<!-- ha-marketplace:exclude-start -->
 [![Release](https://img.shields.io/github/v/release/Videobarista/dolby-dss220-ha?sort=semver)](https://github.com/Videobarista/dolby-dss220-ha/releases)
 [![Ruff](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/ruff.yml/badge.svg?branch=main)](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/ruff.yml)
 [![hassfest](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/hassfest.yml/badge.svg?branch=main)](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/hassfest.yml)
-[![HACS](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/hacs.yml)
+[![Marketplace](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/hacs.yml/badge.svg?branch=main)](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/hacs.yml)
 [![CodeQL](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/codeql.yml)
 [![Tests](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/tests.yml)
 [![Local only](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/local-only.yml/badge.svg?branch=main)](https://github.com/Videobarista/dolby-dss220-ha/actions/workflows/local-only.yml)
 [![IoT class](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FVideobarista%2Fdolby-dss220-ha%2Fmain%2Fcustom_components%2Fdolby_dss220%2Fmanifest.json&query=%24.iot_class&label=IoT%20class&color=41BDF5)](#local-only)
-[![Aligned with quality scale: Gold](https://img.shields.io/badge/aligned%20with%20quality%20scale-Gold-ffd700.svg)](#quality-scale)
+[![Quality scale: Gold (aligned)](https://img.shields.io/badge/quality%20scale-Gold%20(aligned)-ffd700.svg)](#quality-scale)
 [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Videobarista&repository=dolby-dss220-ha&category=integration)
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Videobarista&repository=dolby-dss220-ha&category=integration)
+<!-- ha-marketplace:exclude-end -->
 
 Home Assistant custom integration for the **Dolby DSS200 / DSS220 Show Store** cinema server, with
 its media block (for example a CAT745 IMB). See what is playing, which show and clip, how long is
@@ -38,6 +40,12 @@ interface scraping, no TMS in between.
 The integration is built from the WSDL and XSD schemas the server publishes itself. Volume, mute,
 douser and lamp are passed on by the server to the cinema processor and projector it is set up to
 control, so they work when the server itself can control them.
+
+**What has been checked on real hardware so far:** connecting to a DSS220 with a CAT745 and
+reading the selected input. Everything else (playback control, seeking, show and clip names,
+volume, mute, douser, lamp, alarms and the clock) follows the server's published schemas and is
+covered by automated tests, but has not yet been confirmed on a running server. Reports from your
+own installation are welcome in the issues.
 
 ## Supported functions
 
@@ -257,17 +265,23 @@ The integration raises a repair issue (Settings → System → Repairs) when:
   subnet (also in the `config` console) and let your router pass Home Assistant's traffic to
   TCP 8080, or put Home Assistant in that subnet, for instance with a dedicated VLAN.
 
-### HACS (custom repository)
+<!-- ha-marketplace:exclude-start -->
+### Marketplace (custom repository)
 
-1. Use the **Open in HACS** button above, or add this repository by hand:
-   HACS → Custom repositories → paste the repository URL, category **Integration**.
-2. Install, restart Home Assistant.
-3. Settings → Devices & services → Add integration → **Dolby DSS220**.
+1. Use the **Open in the Marketplace** button above, or add this repository by hand (Home
+   Assistant 2026.11 or newer): Settings → Marketplace → **Add from link** → enter
+   `Videobarista/dolby-dss220-ha` → **Add**. If asked for the type, choose **Integration**.
+2. Install it. If Home Assistant asks for a restart (a repair under Settings → System → Repairs),
+   restart.
 
 ### Manual
 
 Copy `custom_components/dolby_dss220` to the `custom_components` folder of your Home Assistant
-configuration, restart Home Assistant and continue with step 3 above.
+configuration and restart Home Assistant.
+<!-- ha-marketplace:exclude-end -->
+
+Once installed, add the server under Settings → Devices & services → Add integration →
+**Dolby DSS220**.
 
 ## Configuration
 
@@ -304,7 +318,9 @@ the same server; a different server is refused, so an entry never silently chang
   the entity becomes unavailable (the media player then offers no volume controls). Dolby fixed
   out-of-date lamp and douser states in server software 4.9.0.96.
 - **Seeking** positions within the current clip. The server positions within the whole show, so
-  the integration adds the start of the current clip in the show to the position you choose.
+  the integration adds the start of the current clip in the show to the position you choose. It
+  takes that start from the show and clip positions the server reports; while the server does not
+  report them, seeking is not offered and nothing is sent, rather than a guessed position.
 - **Changing the input** is only possible when the media block allows it; the server refuses it
   otherwise and Home Assistant shows its reason.
 - **The show list** is read every 5 minutes. A show ingested in the meantime shows up in the source
@@ -343,8 +359,10 @@ logger:
 
 Settings → Devices & services → Dolby DSS220 → menu → **Download diagnostics** gives the state as
 the integration sees it, the components the server reports and the requests the server answers
-with a fault. The IP address and the identifiers of the server are left out, so the file can be
-attached to an issue.
+with a fault. The IP address and the identifiers of the server and its components are left out.
+Of the properties the components report, only software versions and models are kept; the values
+of all others (for example network addresses or serial numbers) are replaced by `**REDACTED**`.
+So the file can be attached to an issue.
 
 ## Network security
 
@@ -371,7 +389,8 @@ What the integration does on its side:
   are not followed.
 - It sends one request at a time, and an unreachable server is tried once per polling interval.
 - A different server at the configured address is neither read nor controlled.
-- Diagnostics leave out the IP address and the identifiers of the server and its components.
+- Diagnostics leave out the IP address and the identifiers of the server and its components,
+  and keep only the version and model properties they report.
 - Every Home Assistant user, admin or not, can operate the server once control is on. Limit who
   has an account.
 
@@ -401,8 +420,9 @@ is up to your Home Assistant settings.
 
 1. Go to **Settings → Devices & services** and open **Dolby DSS220**.
 2. Open the menu (three dots) next to the server and choose **Delete**. Its repair issues go with it.
-3. To remove the files as well: in HACS, open **Dolby DSS220** and choose **Remove**, or delete
-   `custom_components/dolby_dss220` for a manual installation. Restart Home Assistant afterwards.
+3. To remove the files as well: Settings → Marketplace → **Dolby DSS220** → three dots menu →
+   **Uninstall**, or delete `custom_components/dolby_dss220` for a manual installation and
+   restart Home Assistant.
 
 Nothing is changed on the server itself.
 

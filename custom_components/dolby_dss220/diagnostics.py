@@ -5,16 +5,34 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Any
 
-from homeassistant.components.diagnostics import async_redact_data
+from homeassistant.components.diagnostics import REDACTED, async_redact_data
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
 
 from . import DSSConfigEntry
+from .soap import DeviceComponent
 
 # A diagnostics file is made to be attached to a public issue. The address and
 # the identifiers of the server and its components identify the installation
 # and are not needed to find a fault, so they never leave Home Assistant.
 TO_REDACT = {CONF_HOST, "unique_id", "component_id"}
+
+# Of the properties a component reports, only versions and models are kept.
+# Other types (network, hardware, system, ...) can hold IP and MAC addresses or
+# serial numbers; their names stay, so it is still visible what was reported.
+SAFE_PROPERTY_TYPES = frozenset({"VERSION", "MODEL"})
+
+
+def _component(component: DeviceComponent) -> dict[str, Any]:
+    """Return a component with every property value outside the safe types redacted."""
+    data = asdict(component)
+    data["properties"] = {
+        name: value
+        if component.property_types.get(name) in SAFE_PROPERTY_TYPES
+        else REDACTED
+        for name, value in component.properties.items()
+    }
+    return data
 
 
 async def async_get_config_entry_diagnostics(
@@ -39,7 +57,7 @@ async def async_get_config_entry_diagnostics(
             "wrong_device": coordinator.wrong_device,
             "unavailable_features": coordinator.unavailable_features,
             "current_show": asdict(current_show) if current_show is not None else None,
-            "components": [asdict(component) for component in coordinator.components],
+            "components": [_component(component) for component in coordinator.components],
             "state": state,
         },
         TO_REDACT,

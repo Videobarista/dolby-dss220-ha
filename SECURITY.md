@@ -44,4 +44,6 @@ stop and select shows, with or without this integration. See
   nor controlled: the integration raises a repair issue and waits for the
   expected server.
 - Diagnostics leave out the IP address and the identifiers of the server and
-  its components.
+  its components. Of the properties the components report, only software
+  versions and models are kept; other values, such as network addresses or
+  serial numbers, are redacted.

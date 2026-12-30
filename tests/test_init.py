@@ -70,6 +70,23 @@ async def test_setup_and_unload(
     assert mock_config_entry.state is ConfigEntryState.NOT_LOADED
 
 
+async def test_unknown_model_stays_empty(
+    hass: HomeAssistant, mock_client: MagicMock, mock_config_entry: MockConfigEntry
+) -> None:
+    """A server that reported no model gets no made-up model in the device registry."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        title=mock_config_entry.title,
+        unique_id=mock_config_entry.unique_id,
+        data={**mock_config_entry.data, "model": None},
+        options=dict(mock_config_entry.options),
+    )
+    await setup_entry(hass, entry)
+
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    assert devices[0].model is None
+
+
 async def test_software_version_follows_server(
     hass: HomeAssistant, mock_client: MagicMock, mock_config_entry: MockConfigEntry
 ) -> None:
@@ -248,6 +265,11 @@ async def test_diagnostics(
     assert result["current_show"]["name"] == "Demo Show"
     assert result["components"][0]["component_id"] == "**REDACTED**"
     assert result["components"][0]["model"] == "DSS220"
+    # Only versions and models are kept; a MAC or IP address never leaves.
+    assert result["components"][0]["properties"] == {
+        "Software Version": SW_VERSION,
+        "MAC Address": "**REDACTED**",
+    }
     assert result["state"]["online"] is True
     assert result["state"]["shows"] == 2
     assert result["state"]["playback"]["transport_state"] == "PLAYING"

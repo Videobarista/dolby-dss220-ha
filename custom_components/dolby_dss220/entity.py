@@ -9,7 +9,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_MODEL, CONF_SW_VERSION, DEFAULT_MODEL, DOMAIN, MANUFACTURER
+from .const import CONF_MODEL, CONF_SW_VERSION, DOMAIN, MANUFACTURER
 from .coordinator import DSSCoordinator
 from .soap import DSSError
 
@@ -29,7 +29,8 @@ class DSSEntity(CoordinatorEntity[DSSCoordinator]):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, coordinator.device_identifier)},
             manufacturer=MANUFACTURER,
-            model=entry.data.get(CONF_MODEL) or DEFAULT_MODEL,
+            # Only the model the server reports; unknown stays empty, not a guess.
+            model=entry.data.get(CONF_MODEL),
             name=entry.title,
             sw_version=entry.data.get(CONF_SW_VERSION),
         )

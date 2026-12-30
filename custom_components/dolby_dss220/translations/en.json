@@ -141,6 +141,9 @@
     "unknown_source": {
       "message": "Unknown show: {source}"
     },
+    "position_unknown": {
+      "message": "The server does not report where the current clip starts in the show, so the position cannot be set. Try again while the show is playing or paused."
+    },
     "wrong_device": {
       "message": "A different Dolby DSS answers at the configured address, so commands are blocked. See the repair issue for how to fix it."
     }

@@ -73,8 +73,10 @@ SERVER = DeviceComponent(
     model="DSS220",
     location="1",
     version=SW_VERSION,
-    properties={"Software Version": SW_VERSION},
+    # A documentation MAC address (RFC 7042).
+    properties={"Software Version": SW_VERSION, "MAC Address": "00:00:5E:00:53:01"},
     alarms=(ALARM,),
+    property_types={"Software Version": "VERSION", "MAC Address": "NETWORK"},
 )
 
 MEDIA_BLOCK = DeviceComponent(

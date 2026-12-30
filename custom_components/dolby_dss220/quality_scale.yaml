@@ -92,10 +92,14 @@ rules:
     status: done
     comment: >-
       One device per server, with manufacturer, model and the software version the
-      server reports (kept up to date).
+      server reports (kept up to date). A model the server does not report stays
+      empty.
   diagnostics:
     status: done
-    comment: The address and the identifiers of the server and its components are redacted.
+    comment: >-
+      The address and the identifiers of the server and its components are
+      redacted. Of the component properties only versions and models are kept;
+      other values (network addresses, serial numbers) are redacted.
   discovery:
     status: exempt
     comment: >-
